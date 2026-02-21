@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vite & Gourmand - Traiteur</title>
+    <style>
+        body { font-family: 'Helvetica Neue', sans-serif; max-width: 900px; margin: 0 auto; padding: 0; background: #fffaf0; color: #333; }
+        nav { background: #2c3e50; padding: 15px; display: flex; justify-content: space-between; align-items: center; color: white; }
+        nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 20px; }
+        nav a, .nav-btn { color: white; text-decoration: none; font-weight: bold; cursor: pointer; background:none; border:none; font-size:1em; font-family:inherit; }
+        nav a:hover { color: #d35400; }
+
+        header { background: #d35400; color: white; padding: 40px 20px; text-align: center; }
+        h1 { margin: 0; font-size: 3em; }
+        .subtitle { font-style: italic; opacity: 0.9; }
+        
+        #app { padding: 20px; }
+        
+        /* Filters */
+        .filters { background: white; padding: 15px; margin: 20px; border-radius: 8px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .filters input, .filters select { padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        .filters label { font-size: 0.9em; font-weight: bold; color: #555; }
+
+        .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        
+        .card { background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: transform 0.2s; }
+        .card:hover { transform: translateY(-5px); }
+        .card-body { padding: 20px; }
+        .card h2 { color: #d35400; margin-top: 0; }
+        
+        .badges { margin-bottom: 10px; }
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 0.8em; color: white; margin-right: 5px; }
+        .bg-theme { background: #8e44ad; }
+        .bg-diet { background: #27ae60; }
+        
+        .price-block { display: flex; justify-content: space-between; align-items: center; margin: 15px 0; font-weight: bold; }
+        .price { font-size: 1.4em; color: #d35400; }
+        .stock { font-size: 0.9em; color: #7f8c8d; }
+        
+        .dishes-list { margin: 15px 0; border-top: 1px solid #eee; padding-top: 10px; }
+        .dish-item { font-size: 0.95em; margin-bottom: 5px; }
+        .dish-type { font-weight: bold; color: #555; font-size: 0.8em; text-transform: uppercase; }
+        .allergens { font-size: 0.8em; color: #c0392b; font-style: italic; }
+        
+        .conditions { background: #f9f9f9; padding: 10px; font-size: 0.85em; color: #666; border-left: 3px solid #ccc; margin-bottom: 15px; }
+
+        .btn { display: block; width: 100%; padding: 10px; background: #d35400; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 1em; margin-top: 10px; }
+        .btn:hover { background: #e67e22; }
+
+        /* Modal de commande */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; }
+        .modal-content { background: white; margin: 5% auto; padding: 20px; width: 90%; max-width: 500px; border-radius: 8px; max-height: 90vh; overflow-y: auto; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; }
+        .form-group input { width: 100%; padding: 8px; box-sizing: border-box; }
+        .close-btn { float: right; font-size: 1.5em; cursor: pointer; }
+
+        /* Section Présentation */
+        .presentation { background: white; padding: 30px; margin: 20px auto; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); text-align: center; }
+        .presentation h2 { color: #d35400; margin-bottom: 15px; }
+        .presentation p { line-height: 1.6; color: #555; }
+
+        /* Footer */
+        footer { background: #2c3e50; color: #ecf0f1; padding: 40px 20px; margin-top: 40px; }
+        .footer-content { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 30px; max-width: 900px; margin: 0 auto; }
+        .footer-section h3 { border-bottom: 2px solid #d35400; padding-bottom: 10px; margin-bottom: 15px; }
+        .footer-section ul { list-style: none; padding: 0; }
+        .footer-section li { margin-bottom: 8px; }
+        .footer-section a { color: #bdc3c7; text-decoration: none; }
+        .footer-section a:hover { color: white; }
+
+        /* Employee Dashboard */
+        .dashboard { display: none; background: white; padding: 20px; margin: 20px; border-radius: 8px; border-left: 5px solid #2c3e50; }
+        .dash-tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .dash-tab { padding: 10px 20px; background: #ecf0f1; cursor: pointer; border-radius: 5px; }
+        .dash-tab.active { background: #2c3e50; color: white; }
+        .order-row { border-bottom: 1px solid #eee; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+        .status-select { padding: 5px; border-radius: 4px; border: 1px solid #ccc; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <div style="font-size:1.2em; font-weight:bold;">V&G</div>
+        <ul>
+            <li><a href="#">Accueil</a></li>
+            <li><a href="#app">Nos Menus</a></li>
+            <li><a href="#">Contact</a></li>
+            <li><button id="empLink" class="nav-btn" style="display:none; color:#e74c3c;" onclick="showDashboard()">Espace Employé</button></li>
+            <li id="authLinks"><a href="#" onclick="openLogin()">Connexion</a></li>
+            <li id="userDisplay" style="display:none; color:#f1c40f;"></li>
+        </ul>
+    </nav>
+
+    <header>
+        <h1>Vite & Gourmand</h1>
+        <p class="subtitle">Traiteur événementiel par Julie & José - Bordeaux</p>
+    </header>
+
+    <section class="presentation">
+        <h2>Qui sommes-nous ?</h2>
+        <p>Fondée il y a 25 ans à Bordeaux, <strong>Vite & Gourmand</strong> est le fruit de la passion de Julie et José. Nous mettons notre savoir-faire à votre service pour tous vos événements, du simple repas de famille aux grandes célébrations comme Noël ou Pâques.</p>
+        <p>Notre engagement : un professionnalisme sans faille et des menus en constante évolution pour ravir vos papilles.</p>
+    </section>
+
+    <!-- Espace Employé -->
+    <div id="dashboard" class="dashboard">
+        <h2>Espace Employé</h2>
+        <div class="dash-tabs">
+            <div class="dash-tab active" onclick="switchTab('orders')">Commandes</div>
+            <div class="dash-tab" onclick="switchTab('menus')">Gestion Menus</div>
+            <div class="dash-tab" onclick="switchTab('schedules')">Horaires</div>
+        </div>
+
+        <div id="tab-orders">
+            <div class="filters" style="margin:0 0 20px 0;">
+                <input type="text" id="filterOrderClient" placeholder="Nom client..." oninput="fetchOrders()">
+                <select id="filterOrderStatus" onchange="fetchOrders()">
+                    <option value="">Tous les statuts</option>
+                    <option value="en attente">En attente</option>
+                    <option value="accepté">Accepté</option>
+                    <option value="en préparation">En préparation</option>
+                    <option value="en cours de livraison">En livraison</option>
+                    <option value="en attente du retour de matériel">Retour Matériel</option>
+                </select>
+            </div>
+            <div id="ordersList"></div>
+        </div>
+        <div id="tab-menus" style="display:none;"></div>
+        <div id="tab-schedules" style="display:none;"></div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="filters">
+        <label>Filtres :</label>
+        <input type="number" id="filterMinPrice" placeholder="Prix Min" onchange="applyFilters()">
+        <input type="number" id="filterMaxPrice" placeholder="Prix Max" onchange="applyFilters()">
+        <input type="number" id="filterMinPeople" placeholder="Pers. Min" onchange="applyFilters()">
+        <select id="filterTheme" onchange="applyFilters()">
+            <option value="">Thème...</option>
+            <option value="Noël">Noël</option>
+            <option value="Pâques">Pâques</option>
+            <option value="Évènement">Évènement</option>
+        </select>
+        <select id="filterDiet" onchange="applyFilters()">
+            <option value="">Régime...</option>
+            <option value="Classique">Classique</option>
+            <option value="Végétarien">Végétarien</option>
+        </select>
+    </div>
+
+    <div id="app">
+        <p>Chargement de nos délicieux menus...</p>
+    </div>
+
+    <!-- Modal de commande -->
+    <div id="orderModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('orderModal')">&times;</span>
+            <h2 id="modalTitle">Commander</h2>
+            <form id="orderForm">
+                <input type="hidden" id="menuId">
+                <div class="form-group">
+                    <label>Votre Nom</label>
+                    <input type="text" id="customerName" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="customerEmail" required>
+                </div>
+                <div class="form-group">
+                    <label>Quantité</label>
+                    <input type="number" id="quantity" value="1" min="1" required>
+                </div>
+                <button type="submit" class="btn">Valider la commande</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Détail Menu -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content" id="detailContent"></div>
+    </div>
+
+    <!-- Modal Login -->
+    <div id="loginModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('loginModal')">&times;</span>
+            <h2>Connexion</h2>
+            <form id="loginForm">
+                <div class="form-group"><label>Email</label><input type="email" id="loginEmail" required></div>
+                <div class="form-group"><label>Mot de passe</label><input type="password" id="loginPass" required></div>
+                <button type="submit" class="btn">Se connecter</button>
+                <p style="text-align:center; margin-top:10px;">
+                    <a href="#" onclick="closeModal('loginModal'); openRegister()">Créer un compte</a> | 
+                    <a href="#" onclick="forgotPassword()">Mot de passe oublié ?</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Register -->
+    <div id="registerModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('registerModal')">&times;</span>
+            <h2>Créer un compte</h2>
+            <form id="registerForm">
+                <div class="form-group"><label>Nom</label><input type="text" id="regLastname" required></div>
+                <div class="form-group"><label>Prénom</label><input type="text" id="regFirstname" required></div>
+                <div class="form-group"><label>GSM</label><input type="text" id="regGsm" required></div>
+                <div class="form-group"><label>Adresse</label><input type="text" id="regAddress" required></div>
+                <div class="form-group"><label>Email</label><input type="email" id="regEmail" required></div>
+                <div class="form-group">
+                    <label>Mot de passe (10 car., Maj, Min, Chiffre, Spécial)</label>
+                    <input type="password" id="regPass" required pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{10,}">
+                </div>
+                <button type="submit" class="btn">S'inscrire</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Annulation Commande -->
+    <div id="cancelModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('cancelModal')">&times;</span>
+            <h2>Annuler la commande</h2>
+            <p style="color:red; font-size:0.9em;">Attention : Vous devez avoir contacté le client avant d'annuler.</p>
+            <input type="hidden" id="cancelOrderId">
+            <div class="form-group">
+                <label>Moyen de contact utilisé</label>
+                <select id="cancelContact" style="width:100%; padding:8px;"><option>Appel GSM</option><option>Email</option></select>
+            </div>
+            <div class="form-group"><label>Motif d'annulation</label><textarea id="cancelReason" rows="3" style="width:100%;"></textarea></div>
+            <button class="btn" onclick="confirmCancel()">Confirmer l'annulation</button>
+        </div>
+    </div>
+
+    <script>
+        const app = document.getElementById('app');
+        let currentUser = null;
+        let allMenus = [];
+
+        async function fetchMenus(filters = {}) {
+            try {
+                const params = new URLSearchParams(filters).toString();
+                const response = await fetch(`/api/menus?${params}`);
+                const data = await response.json();
+                allMenus = data;
+                render(data);
+            } catch (error) {
+                app.innerHTML = '<p style="color:red">Impossible de charger les menus pour le moment.</p>';
+            }
+        }
+
+        function applyFilters() {
+            const filters = {
+                min_price: document.getElementById('filterMinPrice').value,
+                max_price: document.getElementById('filterMaxPrice').value,
+                min_people: document.getElementById('filterMinPeople').value,
+                theme: document.getElementById('filterTheme').value,
+                diet: document.getElementById('filterDiet').value
+            };
+            // Remove empty filters
+            Object.keys(filters).forEach(key => filters[key] === "" && delete filters[key]);
+            fetchMenus(filters);
+        }
+
+        function render(menus) {
+            let html = '<div class="menu-grid">';
+            menus.forEach(menu => {
+                let adminControls = '';
+                if(currentUser && (currentUser.role === 'admin' || currentUser.role === 'employee')) {
+                    adminControls = `<button class="btn" style="background:#c0392b; margin-top:5px;" onclick="deleteMenu(${menu.id})">Supprimer</button>`;
+                }
+
+                html += `
+                    <div class="card">
+                        <img src="${menu.image_url}" alt="${menu.title}" style="width:100%; height:200px; object-fit:cover;">
+                        <div class="card-body">
+                            <div class="badges">
+                                <span class="badge bg-theme">${menu.theme || 'Général'}</span>
+                                <span class="badge bg-diet">${menu.diet || 'Classique'}</span>
+                            </div>
+                            <h2>${menu.title}</h2>
+                            <p>${menu.description}</p>
+                            <div class="price-block">
+                                <span class="price">${menu.price} € <small style="font-size:0.5em; color:#666;">/ ${menu.min_people} pers.</small></span>
+                            </div>
+                            <button class="btn" onclick="showDetail(${menu.id})">Voir le détail</button>
+                            ${adminControls}
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            app.innerHTML = html;
+        }
+
+        function showDetail(id) {
+            const menu = allMenus.find(m => m.id === id);
+            if(!menu) return;
+
+                // Format dishes list
+                let dishesHtml = '';
+                if(menu.dishes) {
+                    menu.dishes.forEach(d => {
+                        const allergens = d.allergens ? `(Allergènes: ${d.allergens.join(', ')})` : '';
+                        dishesHtml += `<div class="dish-item"><span class="dish-type">${d.type}</span> : ${d.name} <span class="allergens">${allergens}</span></div>`;
+                    });
+                }
+
+            const content = `
+                <span class="close-btn" onclick="closeModal('detailModal')">&times;</span>
+                <img src="${menu.image_url}" style="width:100%; height:250px; object-fit:cover; border-radius:8px;">
+                <h2 style="color:#d35400; margin-top:15px;">${menu.title}</h2>
+                <p>${menu.description}</p>
+                <div class="badges">
+                    <span class="badge bg-theme">${menu.theme || 'Général'}</span>
+                    <span class="badge bg-diet">${menu.diet || 'Classique'}</span>
+                </div>
+                <div class="dishes-list">${dishesHtml}</div>
+                <div class="conditions">ℹ️ ${menu.conditions || 'Aucune condition particulière.'}</div>
+                <div class="price-block">
+                    <span class="price">${menu.price} € <small>/ ${menu.min_people} pers.</small></span>
+                    <span class="stock">Stock: ${menu.stock}</span>
+                </div>
+                <button class="btn" onclick="initOrder(${menu.id}, '${menu.title}')">Commander ce menu</button>
+            `;
+            
+            document.getElementById('detailContent').innerHTML = content;
+            document.getElementById('detailModal').style.display = 'block';
+        }
+
+        function initOrder(id, title) {
+            if (!currentUser) {
+                closeModal('detailModal');
+                openLogin();
+                alert("Veuillez vous connecter pour commander.");
+                return;
+            }
+            closeModal('detailModal');
+            document.getElementById('menuId').value = id;
+            document.getElementById('modalTitle').innerText = 'Commander : ' + title;
+            document.getElementById('customerName').value = currentUser.lastname + ' ' + currentUser.firstname;
+            document.getElementById('customerEmail').value = currentUser.email;
+            document.getElementById('orderModal').style.display = 'block';
+        }
+
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function openLogin() { document.getElementById('loginModal').style.display = 'block'; }
+        function openRegister() { document.getElementById('registerModal').style.display = 'block'; }
+
+        document.getElementById('orderForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const data = {
+                menu_id: document.getElementById('menuId').value,
+                customer_name: document.getElementById('customerName').value,
+                customer_email: document.getElementById('customerEmail').value,
+                quantity: document.getElementById('quantity').value
+            };
+            
+            await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            alert('Merci ! Votre commande a été envoyée à Julie et José.');
+            closeModal('orderModal');
+        }
+
+        // Auth Logic
+        document.getElementById('registerForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const data = {
+                lastname: document.getElementById('regLastname').value,
+                firstname: document.getElementById('regFirstname').value,
+                gsm: document.getElementById('regGsm').value,
+                address: document.getElementById('regAddress').value,
+                email: document.getElementById('regEmail').value,
+                password: document.getElementById('regPass').value
+            };
+            const res = await fetch('/api/register', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+            if(res.ok) {
+                alert('Compte créé ! Vous avez reçu un email de bienvenue. Connectez-vous.');
+                closeModal('registerModal');
+                openLogin();
+            } else {
+                const err = await res.json();
+                alert('Erreur: ' + err.error);
+            }
+        }
+
+        document.getElementById('loginForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    email: document.getElementById('loginEmail').value,
+                    password: document.getElementById('loginPass').value
+                })
+            });
+            if(res.ok) {
+                const data = await res.json();
+                currentUser = data.user;
+                document.getElementById('authLinks').innerHTML = `<a href="#" onclick="location.reload()">Déconnexion</a>`;
+                document.getElementById('userDisplay').style.display = 'block';
+                document.getElementById('userDisplay').innerText = `Bonjour, ${currentUser.firstname}`;
+                closeModal('loginModal');
+                if(currentUser.role === 'employee' || currentUser.role === 'admin') {
+                    document.getElementById('empLink').style.display = 'block';
+                }
+            } else {
+                alert('Identifiants incorrects');
+            }
+        }
+
+        async function forgotPassword() {
+            const email = document.getElementById('loginEmail').value;
+            if(!email) return alert('Veuillez entrer votre email dans le champ ci-dessus.');
+            await fetch('/api/forgot-password', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email}) });
+            alert('Si le compte existe, un lien a été envoyé.');
+        }
+
+        // Employee Dashboard Logic
+        function showDashboard() {
+            document.getElementById('dashboard').style.display = 'block';
+            document.getElementById('app').style.display = 'none';
+            fetchOrders();
+            fetchSchedules();
+        }
+
+        function switchTab(tab) {
+            ['orders', 'menus', 'schedules'].forEach(t => document.getElementById('tab-'+t).style.display = 'none');
+            document.getElementById('tab-'+tab).style.display = 'block';
+            document.querySelectorAll('.dash-tab').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        async function fetchOrders() {
+            const status = document.getElementById('filterOrderStatus').value;
+            const client = document.getElementById('filterOrderClient').value;
+            const res = await fetch(`/api/orders?status=${status}&client=${client}`);
+            const orders = await res.json();
+            
+            let html = '';
+            orders.forEach(o => {
+                const isCancelled = o.status === 'annulée';
+                html += `
+                    <div class="order-row" style="${isCancelled ? 'opacity:0.6; background:#fff0f0;' : ''}">
+                        <div>
+                            <strong>#${o.id} - ${o.customer_name}</strong> (${o.menu_title})<br>
+                            <small>${new Date(o.order_date).toLocaleString()}</small>
+                            ${isCancelled ? `<br><small style="color:red">Annulé (${o.contact_method}): ${o.cancellation_reason}</small>` : ''}
+                        </div>
+                        <div>
+                            <select class="status-select" onchange="updateStatus(${o.id}, this.value)" ${isCancelled ? 'disabled' : ''}>
+                                <option value="${o.status}" selected disabled>${o.status}</option>
+                                <option value="accepté">Accepté</option>
+                                <option value="en préparation">En préparation</option>
+                                <option value="en cours de livraison">En livraison</option>
+                                <option value="livré">Livré</option>
+                                <option value="en attente du retour de matériel">Retour Matériel</option>
+                                <option value="terminée">Terminée</option>
+                            </select>
+                            ${!isCancelled ? `<button onclick="openCancel(${o.id})" style="background:#c0392b; color:white; border:none; padding:5px; border-radius:4px; cursor:pointer;">Annuler</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('ordersList').innerHTML = html || '<p>Aucune commande trouvée.</p>';
+        }
+
+        async function updateStatus(id, status) {
+            await fetch(`/api/orders/${id}/status`, {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({status})
+            });
+            if(status === 'en attente du retour de matériel') alert("Email de rappel envoyé au client.");
+            fetchOrders();
+        }
+
+        function openCancel(id) {
+            document.getElementById('cancelOrderId').value = id;
+            document.getElementById('cancelModal').style.display = 'block';
+        }
+
+        async function confirmCancel() {
+            const id = document.getElementById('cancelOrderId').value;
+            const reason = document.getElementById('cancelReason').value;
+            const method = document.getElementById('cancelContact').value;
+            
+            await fetch(`/api/orders/${id}/cancel`, {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({reason, contact_method: method})
+            });
+            closeModal('cancelModal');
+            fetchOrders();
+        }
+
+        async function deleteMenu(id) {
+            if(confirm('Êtes-vous sûr de vouloir supprimer ce menu ?')) {
+                await fetch(`/api/menus/${id}`, { method: 'DELETE' });
+                fetchMenus();
+            }
+        }
+
+        async function fetchSchedules() {
+            const res = await fetch('/api/schedules');
+            const schedules = await res.json();
+            let html = '<h3>Modifier les horaires</h3>';
+            schedules.forEach(s => {
+                html += `<div style="margin-bottom:5px;">
+                    <strong>${s.day_of_week}:</strong> 
+                    Matin <input value="${s.morning_open || ''}"> - <input value="${s.morning_close || ''}"> | 
+                    Après-midi <input value="${s.afternoon_open || ''}"> - <input value="${s.afternoon_close || ''}">
+                    <button onclick="alert('Sauvegardé (Simulation)')">OK</button>
+                </div>`;
+            });
+            document.getElementById('tab-schedules').innerHTML = html;
+        }
+
+        fetchMenus();
+    </script>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>Horaires d'ouverture</h3>
+                <ul id="footerSchedules">
+                    <li>Chargement des horaires...</li>
+                </ul>
+                <script>
+                    fetch('/api/schedules').then(r=>r.json()).then(data => {
+                        const list = data.map(s => `<li>${s.day_of_week} : ${s.morning_open}-${s.morning_close} ${s.afternoon_open ? '& '+s.afternoon_open+'-'+s.afternoon_close : ''}</li>`).join('');
+                        document.getElementById('footerSchedules').innerHTML = list;
+                    });
+                </script>
+            </div>
+            <div class="footer-section">
+                <h3>Informations Légales</h3>
+                <ul>
+                    <li><a href="#">Mentions Légales</a></li>
+                    <li><a href="#">Conditions Générales de Vente (CGV)</a></li>
+                    <li><a href="#">Politique de confidentialité (RGPD)</a></li>
+                </ul>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
